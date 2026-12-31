@@ -13,6 +13,7 @@ type Candidate={memoryType:AiMemoryType;content:PreferenceContent;sessionId?:str
 const filterTargets=['company.level','company.country','company.city','company.founded_year','company.annual_revenue','company.employees','user.role','user.status'] as const;
 const reportTools=['dashboard.metrics','companies.analysis'] as const;
 const automaticExpiryMs=90*24*60*60*1000;
+// Injection checks higher-priority memories first and only fills missing query fields.
 const sourcePriority:Record<AiMemorySource,number>={automatic:10,admin_default:50,manual:100};
 const mappings:Record<string,Record<string,string>>={
  'companies.query':{'company.level':'levels','company.country':'country','company.city':'city'},

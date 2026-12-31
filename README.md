@@ -96,6 +96,9 @@ npm run test:ai-agent
 
 ## 实现说明
 
+- [用户与公司管理](docs/用户与公司管理说明.md)
+- [Dashboard 动态看板](docs/Dashboard动态看板说明.md)
+- [API 建档与测试](docs/API建档与测试开发记录.md)
 - [工具调用与只读工具](docs/AI工具调用层与只读工具说明.md)
 - [AI工具开发规范](docs/AI工具开发规范.md)
 - [AI核心数据与缓存](docs/AI核心能力第一周.md)

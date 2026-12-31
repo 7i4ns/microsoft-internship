@@ -69,6 +69,7 @@ export class WriteExecutionGateService implements OnModuleInit,OnModuleDestroy {
  private async patchMessage(approvalId:string,patch:Record<string,unknown>){await this.db.source.manager.query(`UPDATE ai_chat_messages SET content=content||$2::jsonb WHERE type='confirmation' AND source='tool' AND content->>'approvalId'=$1`,[approvalId,JSON.stringify(patch)]);}
  private async patchTaskMessage(taskId:string,status:string,approvalStatus:string,error?:string){await this.db.source.manager.query(`UPDATE ai_chat_messages SET content=jsonb_set(jsonb_set(jsonb_set(content,'{task,status}',to_jsonb($2::text),true),'{task,approval,status}',to_jsonb($3::text),true),'{task,error}',to_jsonb($4::text),true) WHERE type='task' AND source='tool' AND content->>'taskId'=$1`,[taskId,status,approvalStatus,error??'']);}
  async decide(ctx:ToolContext,id:string,decision:'approved'|'rejected',reason:string|undefined,tool:BaseWriteTool):Promise<WriteApprovalDecisionResult>{
+  // Lock both rows while claiming a pending approval so concurrent decisions cannot claim it twice.
   const claimed=await this.db.source.transaction(async manager=>{
    const rows=await manager.query(this.selectSql('AND a.id=$3 FOR UPDATE OF a,t'),[ctx.tenantId,ctx.userId,id]);const row=rows[0] as ApprovalRow|undefined;
    if(!row)throw new HttpException({code:'APPROVAL_NOT_FOUND',message:'审批单不存在或无权访问'},404);

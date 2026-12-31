@@ -31,6 +31,7 @@ export class TaskEngineService {
    .addConditionalEdges('approvalLevelTwoNode',state=>['rejected','expired','failed'].includes(state.approvalStatus)?END:'snapshotNode')
    .addEdge('snapshotNode','resultNode').addEdge('resultNode',END).compile({checkpointer});
  }
+ // Use the same thread ID for the initial run and every approval resume.
  private config(taskId:string){return{configurable:{thread_id:taskId}};}
  async start(ctx:ToolContext,template:AgentTaskTemplate,input:Record<string,unknown>,sessionId?:string){
   const definition=this.templates.get(template),parameters=this.templates.validate(template,input),scoped=this.policy.scopedContext(this.policy.context(ctx.userId,ctx.ip));for(const permission of definition.permissions)this.policy.require(scoped,permission);
@@ -41,6 +42,7 @@ export class TaskEngineService {
   try{await this.graph(scoped,taskId).invoke(initial,this.config(taskId));}catch(error){const message=error instanceof Error?error.message:'LangGraph任务启动失败';await this.db.source.manager.query("UPDATE ai_task_record SET status='failed',output=output||jsonb_build_object('engine',(output->'engine')||jsonb_build_object('error',$2::text)),updated_at=now() WHERE id=$1",[taskId,message]);await this.core.audit(scope,'workflow.failed',template,taskId,'failure',{message});throw error;}
   return this.detail(scoped,taskId);
  }
+ // The approval service records the decision first. The graph then resumes from the saved interruption.
  async resumeAfterApproval(ctx:ToolContext,result:WriteApprovalDecisionResult){
   const row=await this.core.find('tasks',this.core.scopes.forUser(ctx.userId),result.taskId);if(!row.task_type.startsWith('workflow:'))return null;
   const resume:ResumeDecision={decision:result.status==='rejected'?'rejected':'approved',status:result.status,approvalId:result.approvalId,...(result.result===undefined?{}:{result:result.result})};
